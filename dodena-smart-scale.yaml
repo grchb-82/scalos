@@ -1,0 +1,83 @@
+# DODENA Smart Scale
+# Vier unabhängige Wägeplattformen für Flüssigwaschmittel am Waveshare ESP32-C6-LCD-1.47.
+# Hier stehen nur Verdrahtung und Produkte. Die Bausteine liegen unter dodena_smart_scale/packages.
+
+substitutions:
+  device_name: dodena-smart-scale
+  friendly_name: DODENA Smart Scale
+  firmware_version: "0.1.0"
+
+  # Eigenschaften der Station
+  bottles_per_platform: "2"
+  bottle_volume_ml: "1200"
+  max_withdrawal_g: "150"      # größere Abnahme gilt als entnommene Flasche, nicht als Dosierung
+  max_load_g: "10000"          # Nennlast der Wägezelle
+  removal_timeout: 12h         # danach gilt eine entnommene Flasche als dauerhaft entfernt
+
+  # Einbaulage und Farbfolge der LED
+  display_rotation: "90"       # bei kopfstehendem Bild: 270
+  led_channel_colors: RGB      # wenn die Warnung grün statt rot leuchtet: GRB
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.12.0
+  project:
+    name: dodena.smart-scale
+    version: ${firmware_version}
+
+external_components:
+  - source:
+      type: local
+      path: dodena_smart_scale/components
+    components: [dodena_scale]
+
+packages:
+  board: !include dodena_smart_scale/packages/board.yaml
+  network: !include dodena_smart_scale/packages/network.yaml
+  calibration: !include dodena_smart_scale/packages/calibration.yaml
+  display: !include dodena_smart_scale/packages/display.yaml
+  status_led: !include dodena_smart_scale/packages/status_led.yaml
+  diagnostics: !include dodena_smart_scale/packages/diagnostics.yaml
+
+  # key ist der Speicherschlüssel der Kalibrierung und darf später nicht geändert werden.
+  scale_1: !include
+    file: dodena_smart_scale/packages/scale_channel.yaml
+    vars:
+      key: voll
+      product: Vollwaschmittel
+      label: VOLL
+      dout_pin: GPIO0
+      sck_pin: GPIO1
+      density: "1.05"
+      dose_ml: "50"
+  scale_2: !include
+    file: dodena_smart_scale/packages/scale_channel.yaml
+    vars:
+      key: color
+      product: Colorwaschmittel
+      label: COLOR
+      dout_pin: GPIO2
+      sck_pin: GPIO3
+      density: "1.05"
+      dose_ml: "50"
+  scale_3: !include
+    file: dodena_smart_scale/packages/scale_channel.yaml
+    vars:
+      key: hygiene
+      product: Hygienespüler
+      label: HYGIENE
+      dout_pin: GPIO18
+      sck_pin: GPIO19
+      density: "1.00"
+      dose_ml: "80"
+  scale_4: !include
+    file: dodena_smart_scale/packages/scale_channel.yaml
+    vars:
+      key: weich
+      product: Weichspüler
+      label: WEICHSP.
+      dout_pin: GPIO20
+      sck_pin: GPIO23
+      density: "1.00"
+      dose_ml: "30"

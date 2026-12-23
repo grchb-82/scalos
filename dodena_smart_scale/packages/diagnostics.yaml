@@ -1,0 +1,16 @@
+# Betriebszustand der Station
+
+sensor:
+  - platform: uptime
+    name: Betriebszeit
+    update_interval: 5min
+
+text_sensor:
+  - platform: openthread_info
+    role:
+      name: Thread Rolle
+      update_interval: 30s
+
+button:
+  - platform: restart
+    name: Neustart

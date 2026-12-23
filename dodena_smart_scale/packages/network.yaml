@@ -1,0 +1,19 @@
+# ESPHome über Thread, ohne WLAN und ohne Matter
+
+openthread:
+  device_type: FTD
+  tlv: !secret dodena_thread_tlv
+
+api:
+  encryption:
+    key: !secret dodena_api_key
+  # Die Waage arbeitet ohne Home Assistant weiter und startet deshalb nicht neu.
+  reboot_timeout: 0s
+  on_client_connected:
+    - script.execute: refresh_outputs
+  on_client_disconnected:
+    - script.execute: refresh_outputs
+
+ota:
+  - platform: esphome
+    encryption:   # nutzt den Schlüssel der API
