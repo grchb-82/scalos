@@ -1,16 +1,14 @@
 # Commit title
 
-feat: add DODENA Smart Scale firmware v0.1.0
+feat: rename to DODENA ZIGARIA and measure beacons and iPhones (v0.3.0)
 
 # Commit note
 
-Add ESPHome firmware for the Waveshare ESP32-C6-LCD-1.47 with four HX711 scales over Thread.
+Rename the scale to ZIGARIA and make it a Bluetooth anchor for AKUDIKO.
 
-- Correct the strapping pin notes and keep the planned wiring
-- Keep running without Home Assistant and encrypt OTA updates
-- Report a missing HX711 as a sensor fault
-- Add scale logic for withdrawals, refills and added or removed bottles
-- Add taring, calibration and per-product settings in Home Assistant
-- Add persistent calibration, stock and consumption data
-- Add LCARS stock view, screen timeout and BOOT button control
-- Add reorder warning via display, RGB LED and Home Assistant
+- Join Thread as an end device, because a router cannot share the radio with Bluetooth scans
+- Rename the project, the device, the files and the title of the display
+- Measure the beacons registered in the AKUDIKO integration
+- Recognize iPhones that were paired with an AKUDIKO, with keys sealed for this device and kept in memory only
+- Give the main loop a stack of 16 KB for the decryption
+- Add a .gitignore for secrets.yaml

@@ -1,0 +1,170 @@
+# Eine Wägeplattform. Wird je Produkt einmal eingebunden.
+# Variablen: key, product, label, dout_pin, sck_pin, density, dose_ml
+
+sensor:
+  - platform: hx711
+    id: raw_${key}
+    internal: true
+    dout_pin:
+      number: ${dout_pin}
+      mode:
+        input: true
+        pullup: true   # ohne HX711 bleibt die Leitung auf "nicht bereit"
+    clk_pin: ${sck_pin}
+    gain: 128
+    update_interval: 500ms
+    filters:
+      - median:
+          window_size: 3
+          send_every: 1
+          send_first_at: 1
+
+dodena_scale:
+  - id: scale_${key}
+    storage_key: ${key}
+    label: ${label}
+    raw_sensor: raw_${key}
+    bottle_slots: ${bottles_per_platform}
+    bottle_volume: ${bottle_volume_ml}
+    max_withdrawal: ${max_withdrawal_g}
+    max_load: ${max_load_g}
+    removal_timeout: ${removal_timeout}
+    bottle_tare: bottle_tare_${key}
+    density: density_${key}
+    max_stock: max_stock_${key}
+    reorder_level: reorder_level_${key}
+    default_dose: default_dose_${key}
+    stock_weight:
+      name: ${product} Bestand Gewicht
+    stock_volume:
+      name: ${product} Bestand
+    fill_level:
+      name: ${product} Füllstand
+    gross_weight:
+      name: ${product} Bruttogewicht
+    last_withdrawal:
+      name: ${product} Letzte Entnahme
+    total_consumption:
+      name: ${product} Gesamtverbrauch
+    average_dose:
+      name: ${product} Durchschnittliche Dosierung
+    remaining_washes:
+      name: ${product} Verbleibende Waschgänge
+    bottle_present:
+      name: ${product} Behälter vorhanden
+    reorder:
+      name: ${product} Nachbestellung erforderlich
+    status:
+      name: ${product} Status
+    event:
+      name: ${product} Letztes Ereignis
+    on_update:
+      - script.execute: refresh_outputs
+    on_activity:
+      - script.execute: wake_display
+
+number:
+  - platform: template
+    id: bottle_tare_${key}
+    name: ${product} Leergewicht Flasche
+    icon: mdi:bottle-tonic-outline
+    entity_category: config
+    unit_of_measurement: g
+    mode: box
+    min_value: 30
+    max_value: 500
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: density_${key}
+    name: ${product} Dichte
+    icon: mdi:water-percent
+    entity_category: config
+    unit_of_measurement: g/mL
+    mode: box
+    min_value: 0.8
+    max_value: 1.5
+    step: 0.01
+    initial_value: ${density}
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: max_stock_${key}
+    name: ${product} Maximalbestand
+    icon: mdi:arrow-collapse-up
+    entity_category: config
+    unit_of_measurement: mL
+    mode: box
+    min_value: 500
+    max_value: 10000
+    step: 50
+    initial_value: 2400
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: reorder_level_${key}
+    name: ${product} Nachbestellgrenze
+    icon: mdi:cart-arrow-down
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: box
+    min_value: 0
+    max_value: 90
+    step: 1
+    initial_value: 20
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: default_dose_${key}
+    name: ${product} Dosierung
+    icon: mdi:cup-water
+    entity_category: config
+    unit_of_measurement: mL
+    mode: box
+    min_value: 5
+    max_value: 250
+    step: 1
+    initial_value: ${dose_ml}
+    restore_value: true
+    optimistic: true
+  # Wird automatisch mitgezählt und kann hier korrigiert werden.
+  - platform: template
+    id: bottles_${key}
+    name: ${product} Flaschenanzahl
+    icon: mdi:counter
+    entity_category: config
+    mode: box
+    min_value: 0
+    max_value: ${bottles_per_platform}
+    step: 1
+    update_interval: 5s
+    lambda: |-
+      const float bottles = id(scale_${key}).bottles();
+      if (id(bottles_${key}).has_state() && id(bottles_${key}).state == bottles)
+        return {};
+      return bottles;
+    set_action:
+      - lambda: id(scale_${key}).set_bottles(x);
+      - component.update: bottles_${key}
+
+button:
+  - platform: template
+    name: ${product} Tarieren
+    icon: mdi:scale-balance
+    entity_category: config
+    on_press:
+      - lambda: id(scale_${key}).tare();
+  - platform: template
+    name: ${product} Kalibrieren
+    icon: mdi:tune-vertical
+    entity_category: config
+    on_press:
+      - lambda: id(scale_${key}).calibrate(id(reference_weight).state);
+  - platform: template
+    name: ${product} Entnahme bestätigen
+    icon: mdi:check
+    entity_category: config
+    on_press:
+      - lambda: id(scale_${key}).adopt_current_weight();

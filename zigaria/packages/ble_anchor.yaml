@@ -1,0 +1,123 @@
+# Bluetooth-Anker für die Ortung von AKUDIKO
+# Beacons werden nur in der Integration DODENA AKUDIKO registriert. Sie überträgt die Liste an den Anker
+# und erkennt ihn an den Namen der Entitäten mit „AKUDIKO“. Diese Namen deshalb nicht ändern.
+
+esphome:
+  includes:
+    - zigaria/anchor/beacon_scan.h
+
+esp32_ble_tracker:
+  id: anchor_ble
+  scan_parameters:
+    active: false
+    continuous: false
+    duration: 5s
+    # Die Hälfte der Zeit bleibt für Thread, in Lücken, die kurz genug für Sendewiederholungen sind.
+    interval: 100ms
+    window: 50ms
+  on_ble_advertise:
+    - then:
+        - lambda: |-
+            akudiko_beacon::registry.sample(x.address_uint64(), x.get_rssi());
+            if (const auto *phone = akudiko_phone::keys.find(x.address_uint64()))
+              akudiko_beacon::registry.sample_phone(*phone, x.get_rssi());
+            static const auto apple = esphome::esp32_ble_tracker::ESPBTUUID::from_uint16(0x004C);
+            for (const auto &entry : x.get_manufacturer_datas()) {
+              if (entry.uuid == apple)
+                akudiko_beacon::registry.sample_manufacturer_data(entry.data.data(), entry.data.size(), x.get_rssi());
+            }
+  on_scan_end:
+    - lambda: |-
+        if (!id(anchor_scanning)) return;
+        id(anchor_scanning) = false;
+        const auto report = akudiko_beacon::registry.finish_scan();
+        // Abgeschaltet oder getrennt: Messung verwerfen.
+        if (!id(anchor_scan_enabled).state || !id(ha_api).is_connected_with_state_subscription()) return;
+        if (!report.empty()) id(anchor_measurements).publish_state(report);
+
+globals:
+  - id: anchor_scanning
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  # Verbleibende Messungen im 10-s-Takt; die Integration erneuert sie, solange eine Ortungsansicht geöffnet ist.
+  - id: fast_scans
+    type: uint8_t
+    restore_value: false
+    initial_value: "0"
+
+button:
+  - platform: template
+    name: AKUDIKO Schnellmessung
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(fast_scans) = 3;
+
+text:
+  # Wird von der Integration geschrieben und nicht gespeichert: Nach einem Neustart überträgt sie
+  # die Liste neu, ein widerrufener Beacon kann so nicht zurückkehren.
+  - platform: template
+    id: beacon_list
+    name: AKUDIKO Beacon Liste
+    optimistic: true
+    mode: password
+    min_length: 0
+    max_length: 255
+    initial_value: ""
+    restore_value: false
+    entity_category: config
+    on_value:
+      - lambda: |-
+          if (!akudiko_beacon::registry.configure(x)) {
+            ESP_LOGW("ble_anchor", "Ungueltige Beacon-Liste abgelehnt");
+          } else {
+            ESP_LOGI("ble_anchor", "%u Beacons registriert", static_cast<unsigned>(akudiko_beacon::registry.size()));
+          }
+          akudiko_phone::keys.keep(akudiko_beacon::registry.phones());
+          id(phone_keys_version).publish_state(akudiko_phone::keys.state());
+
+text_sensor:
+  - platform: template
+    id: anchor_measurements
+    name: AKUDIKO Anker Messwerte
+    entity_category: diagnostic
+    update_interval: never
+
+switch:
+  # Ohne registrierten Beacon wird unabhängig von diesem Schalter nicht gemessen.
+  - platform: template
+    id: anchor_scan_enabled
+    name: AKUDIKO Anker Messung
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+interval:
+  # Alle 30 s messen, bei geöffneter Ortungsansicht alle 10 s.
+  - interval: 10s
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: |-
+                  static uint8_t tick = 0;
+                  tick = (tick + 1) % 3;
+                  const bool fast = id(fast_scans) > 0;
+                  if (fast) --id(fast_scans);
+                  return tick == 0 || fast;
+              - switch.is_on: anchor_scan_enabled
+              - lambda: |-
+                  return !akudiko_beacon::registry.empty() && id(ha_api).is_connected_with_state_subscription();
+          then:
+            - lambda: |-
+                id(anchor_scanning) = true;
+                akudiko_beacon::registry.begin_scan();
+            - esp32_ble_tracker.start_scan:
+                id: anchor_ble
+                continuous: false
+  # Home Assistant liest beim Verbinden den letzten Messwert und hält ihn für neu. Ohne Verbindung deshalb löschen.
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(ha_api).is_connected_with_state_subscription() && !id(anchor_measurements).state.empty())
+            id(anchor_measurements).publish_state("");

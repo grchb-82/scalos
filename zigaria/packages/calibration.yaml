@@ -1,0 +1,16 @@
+# Gemeinsames Referenzgewicht für die Kalibrierung aller Plattformen
+
+number:
+  - platform: template
+    id: reference_weight
+    name: Referenzgewicht
+    icon: mdi:weight
+    entity_category: config
+    unit_of_measurement: g
+    mode: box
+    min_value: 200
+    max_value: 10000
+    step: 1
+    initial_value: 1000
+    restore_value: true
+    optimistic: true

@@ -1,0 +1,21 @@
+# ESPHome über Thread, ohne WLAN und ohne Matter
+
+openthread:
+  # Nur Endgerät: Ein Thread-Router muss ständig empfangen, das verträgt sich nicht mit der Beacon-Suche.
+  device_type: MTD
+  tlv: !secret dodena_thread_tlv
+
+api:
+  id: ha_api
+  encryption:
+    key: !secret dodena_api_key
+  # Die Waage arbeitet ohne Home Assistant weiter und startet deshalb nicht neu.
+  reboot_timeout: 0s
+  on_client_connected:
+    - script.execute: refresh_outputs
+  on_client_disconnected:
+    - script.execute: refresh_outputs
+
+ota:
+  - platform: esphome
+    encryption:   # nutzt den Schlüssel der API

@@ -1,7 +1,10 @@
-# DODENA Smart Scale
+# DODENA ZIGARIA
 
 Bestands- und Verbrauchserfassung für Vollwaschmittel, Colorwaschmittel, Hygienespüler und Weichspüler.
 Vier unabhängige Wägeplattformen für je zwei 1,2-Liter-Flaschen, lokale Anzeige im LCARS-Stil und Anbindung an Home Assistant über ESPHome und Thread, ohne WLAN, Matter oder Cloud.
+Zugleich ist die Waage ein Bluetooth-Anker für die Ortung von [AKUDIKO](https://github.com/grchb-82/akudiko).
+
+ZIGARIA hieß früher DODENA SCALOS und DODENA Smart Scale.
 
 ## Hardware
 
@@ -24,12 +27,26 @@ Intern belegt und nicht verwendbar sind GPIO 6, 7, 14, 15, 21, 22 (Display), GPI
 
 Voraussetzung ist ESPHome 2026.12.0 oder neuer.
 
-1. `dodena-smart-scale.yaml` und den Ordner `dodena_smart_scale` in das ESPHome-Konfigurationsverzeichnis kopieren, in Home Assistant `/config/esphome`.
+1. `zigaria.yaml` und den Ordner `zigaria` in das ESPHome-Konfigurationsverzeichnis kopieren, in Home Assistant `/config/esphome`.
 2. Die beiden Einträge aus `secrets.yaml.example` in die `secrets.yaml` übernehmen und ausfüllen.
 3. Firmware beim ersten Mal über USB-C installieren. Spätere Updates laufen über Thread.
 4. In Home Assistant das gefundene ESPHome-Gerät hinzufügen und den API-Schlüssel eingeben.
 
 Die Firmware läuft auch ohne angeschlossene Wägezellen. Das Display zeigt dann „Sensorfehler“.
+
+### Umstieg von SCALOS oder Smart Scale
+
+Kalibrierung, Bestand, Verbrauch und die Entitäten in Home Assistant bleiben erhalten.
+
+1. Eigene Werte aus der bisherigen YAML-Datei, z. B. Pins, Dichte oder `display_rotation`, in `zigaria.yaml` übernehmen. Die Angaben unter `key` nicht ändern.
+2. Für die erste Installation über Thread den bisherigen Gerätenamen am Ende von `zigaria.yaml` angeben, nach der Installation den Abschnitt wieder entfernen:
+
+   ```yaml
+   openthread:
+     use_address: dodena-smart-scale.local
+   ```
+3. Danach die alte YAML-Datei und den Ordner `dodena_smart_scale` löschen.
+4. Für AKUDIKO die Integration ab Version 0.7.7 verwenden, ältere Versionen finden den Bestand der umbenannten Waage nicht.
 
 ## Kalibrierung
 
@@ -62,16 +79,41 @@ Der BOOT-Taster schaltet das Display ein und aus. Es wacht auch auf, wenn eine F
 - Stehen zwei Flaschen auf einer Plattform und eine davon ist fast leer (gesamt unter 150 g), kann ihr Fehlen als Verbrauch zählen, wenn beide entnommen und nur die andere zurückgestellt wird.
 - Die Dichte ist voreingestellt (1,05 bzw. 1,00 g/mL) und je Produkt einstellbar.
 
+## Bluetooth-Anker für AKUDIKO
+
+In den Optionen der AKUDIKO-Integration „Weiterer Anker (z. B. Waage)“ öffnen, die Waage wählen und Bereich und Deck angeben. Für die Positionsbestimmung X, Y und Z in Metern eintragen und „Vermessen“ einschalten.
+
+Die Beacons werden nur in der Integration registriert, sie überträgt die Liste an die Waage. Gemessen wird alle 30 Sekunden für 5 Sekunden, bei geöffneter Ortungsansicht alle 10 Sekunden. Ohne registrierten Beacon oder mit ausgeschaltetem Schalter **AKUDIKO Anker Messung** wird nicht gemessen. Andere Bluetooth-Geräte werden weder gespeichert noch gemeldet.
+
+Die Namen der Entitäten mit „AKUDIKO“ nicht in der Firmware ändern, daran erkennt die Integration den Anker.
+
+### iPhones
+
+An einem AKUDIKO angelernte iPhones misst die Waage ebenfalls, einzustellen ist nichts. Die Integration überträgt die Schlüssel innerhalb etwa einer halben Minute. Den Stand zeigt die Entität **AKUDIKO iPhone Schluessel**:
+
+| Anzeige | Bedeutung |
+|---|---|
+| `keine` | Kein iPhone registriert, oder die Integration ist älter als 0.7.7 |
+| `fehlen` | Schlüssel sind angefordert |
+| Zeichenfolge, z. B. `3f9a1c07be52` | Schlüssel sind vorhanden, iPhones werden gemessen |
+
+Die Schlüssel werden für die Waage versiegelt, stehen dort nur im Arbeitsspeicher und erscheinen weder in Entitäten noch in Protokollen. Wird die Einwilligung in AKUDIKO entfernt, löscht die Waage sie. Viele iPhones senden gesperrt kaum noch oder gar nicht; dann fehlt der Messwert.
+
+### Thread
+
+Thread und Bluetooth teilen sich eine Antenne. Die Waage nimmt deshalb nur als Endgerät am Thread-Netz teil und leitet keine Daten für andere Geräte weiter. Sie braucht guten Empfang zu einem Thread-Router oder Border Router.
+
 ## Anpassung
 
-Verdrahtung, Produkte und Stationsgrößen stehen in `dodena-smart-scale.yaml`.
+Verdrahtung, Produkte und Stationsgrößen stehen in `zigaria.yaml`.
 
 - Bild steht auf dem Kopf: `display_rotation` auf `270`
 - Warn-LED leuchtet grün statt rot: `led_channel_colors` auf `GRB`
 
 | Pfad | Inhalt |
 |---|---|
-| `dodena_smart_scale/packages` | ESPHome-Bausteine: Board, Netzwerk, Wägeplattform, Display, LED, Diagnose |
-| `dodena_smart_scale/components/dodena_scale` | Messlogik (`scale_logic`) und ESPHome-Anbindung (`dodena_scale`) |
-| `dodena_smart_scale/display` | LCARS-Ansicht |
-| `dodena_smart_scale/fonts` | Schrift Antonio, SIL Open Font License |
+| `zigaria/packages` | ESPHome-Bausteine: Board, Netzwerk, Wägeplattform, Display, LED, Anker, iPhones, Diagnose |
+| `zigaria/anchor` | Beacon-Liste, Erkennung und Verschlüsselung für iPhones |
+| `zigaria/components/dodena_scale` | Messlogik (`scale_logic`) und ESPHome-Anbindung (`dodena_scale`) |
+| `zigaria/display` | LCARS-Ansicht |
+| `zigaria/fonts` | Schrift Antonio, SIL Open Font License |

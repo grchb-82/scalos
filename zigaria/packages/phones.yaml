@@ -1,0 +1,56 @@
+# Angelernte iPhones als Beacons
+# Angelernt wird ein iPhone an einem AKUDIKO. Die Integration überträgt seinen Schlüssel an den Anker,
+# versiegelt für genau diesen Anker. Siehe phone_keys.h und phone_cipher.h.
+
+esphome:
+  includes:
+    - zigaria/anchor/phone_keys.h
+    - zigaria/anchor/phone_cipher.h
+
+text_sensor:
+  # Version der Schlüssel in Gebrauch; die Integration sendet sie, solange sie abweicht.
+  - platform: template
+    id: phone_keys_version
+    name: AKUDIKO iPhone Schluessel
+    entity_category: diagnostic
+    update_interval: never
+  # Öffentlicher Schlüssel des Ankers, nach jedem Start ein neuer.
+  - platform: template
+    id: anchor_key
+    name: AKUDIKO Anker Schluessel
+    entity_category: diagnostic
+    update_interval: never
+
+api:
+  actions:
+    - action: akudiko_phone_keys
+      variables:
+        version: string
+        content: string
+      then:
+        - lambda: |-
+            // Höchstens ein Schlüssel je Beacon.
+            constexpr size_t largest = akudiko_phone::SealedBox::point_size + akudiko_phone::SealedBox::tag_size +
+                                       akudiko_beacon::max_beacons * akudiko_phone::entry_size;
+            if (content.size() % 2 != 0 || content.size() / 2 > largest) return;
+            std::vector<uint8_t> message(content.size() / 2);
+            if (parse_hex(content.c_str(), content.size(), message.data(), message.size()) != content.size()) return;
+            const std::string name(version.c_str(), version.size());
+            auto keys = akudiko_phone::box.open(name, message);
+            if (!akudiko_phone::keys.load(name, keys)) ESP_LOGW("phones", "iPhone-Schluessel nicht vollstaendig");
+            mbedtls_platform_zeroize(keys.data(), keys.size());
+            id(phone_keys_version).publish_state(akudiko_phone::keys.state());
+
+interval:
+  # Erst mit Funkverbindung: Dann liefert der Zufallsgenerator echten Zufall für das Schlüsselpaar.
+  - interval: 5s
+    then:
+      - lambda: |-
+          if (akudiko_phone::box.ready() || !id(ha_api).is_connected_with_state_subscription()) return;
+          if (!akudiko_phone::box.begin()) {
+            ESP_LOGW("phones", "Schluesselpaar konnte nicht erzeugt werden");
+            return;
+          }
+          const auto &key = akudiko_phone::box.public_key();
+          id(anchor_key).publish_state(format_hex(key.data(), key.size()));
+          id(phone_keys_version).publish_state(akudiko_phone::keys.state());
