@@ -83,7 +83,7 @@ Der BOOT-Taster schaltet das Display ein und aus. Es wacht auch auf, wenn eine F
 
 In den Optionen der AKUDIKO-Integration „Weiterer Anker (z. B. Waage)“ öffnen, die Waage wählen und Bereich und Deck angeben. Für die Positionsbestimmung X, Y und Z in Metern eintragen und „Vermessen“ einschalten.
 
-Die Beacons werden nur in der Integration registriert, sie überträgt die Liste an die Waage. Gemessen wird alle 30 Sekunden für 5 Sekunden, bei geöffneter Ortungsansicht alle 10 Sekunden. Ohne registrierten Beacon oder mit ausgeschaltetem Schalter **AKUDIKO Anker Messung** wird nicht gemessen. Andere Bluetooth-Geräte werden weder gespeichert noch gemeldet.
+Die Beacons werden nur in der Integration registriert, sie überträgt die Liste an die Waage. Gemessen wird fast ununterbrochen in Abschnitten von 10 Sekunden, nach jedem geht ein Messwert an Home Assistant. Ohne registrierten Beacon oder mit ausgeschaltetem Schalter **AKUDIKO Anker Messung** wird nicht gemessen. Andere Bluetooth-Geräte werden weder gespeichert noch gemeldet.
 
 Die Namen der Entitäten mit „AKUDIKO“ nicht in der Firmware ändern, daran erkennt die Integration den Anker.
 
@@ -102,6 +102,16 @@ Die Schlüssel werden für die Waage versiegelt, stehen dort nur im Arbeitsspeic
 ### Thread
 
 Thread und Bluetooth teilen sich eine Antenne. Die Waage nimmt deshalb nur als Endgerät am Thread-Netz teil und leitet keine Daten für andere Geräte weiter. Sie braucht guten Empfang zu einem Thread-Router oder Border Router.
+
+Nach Beacons lauscht sie etwa 55 % der Zeit. Der Rest bleibt für Thread, damit Bestand und Verbrauch zuverlässig ankommen. Wägung und Display arbeiten unabhängig davon. Reißt die Verbindung zu Home Assistant wiederholt ab und hilft ein besserer Thread-Empfang nicht, unter `substitutions:` in `zigaria.yaml` einen kleineren Wert als die üblichen 36 ms eintragen:
+
+```yaml
+  scan_window: 24ms
+```
+
+### Update von 0.3.0
+
+Den Ordner `zigaria` ersetzen, in `zigaria.yaml` die Version anpassen und die Firmware installieren.
 
 ## Anpassung
 

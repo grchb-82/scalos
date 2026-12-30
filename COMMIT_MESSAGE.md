@@ -1,14 +1,13 @@
 # Commit title
 
-feat: rename to DODENA ZIGARIA and measure beacons and iPhones (v0.3.0)
+feat: listen for beacons most of the time (v0.4.0)
 
 # Commit note
 
-Rename the scale to ZIGARIA and make it a Bluetooth anchor for AKUDIKO.
+Measure in sections of 10 seconds one after the other instead of 5 seconds every 30 seconds.
 
-- Join Thread as an end device, because a router cannot share the radio with Bluetooth scans
-- Rename the project, the device, the files and the title of the display
-- Measure the beacons registered in the AKUDIKO integration
-- Recognize iPhones that were paired with an AKUDIKO, with keys sealed for this device and kept in memory only
-- Give the main loop a stack of 16 KB for the decryption
-- Add a .gitignore for secrets.yaml
+- Listen 36 ms of every 60 ms and leave the rest to Thread, so that the values of the scales arrive reliably
+- Make the share adjustable with the substitution "scan_window"
+- Start a measurement again if its end was not reported within 20 seconds
+- Do not listen without a connection to Home Assistant, so that Thread can recover
+- Remove the button for fast measurements

@@ -6,7 +6,7 @@
 substitutions:
   device_name: zigaria
   friendly_name: DODENA ZIGARIA
-  firmware_version: "0.3.0"
+  firmware_version: "0.4.0"
 
   # Eigenschaften der Station
   bottles_per_platform: "2"
