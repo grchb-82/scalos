@@ -38,7 +38,7 @@ Die Firmware läuft auch ohne angeschlossene Wägezellen. Das Display zeigt dann
 
 Kalibrierung, Bestand, Verbrauch und die Entitäten in Home Assistant bleiben erhalten.
 
-1. Eigene Werte aus der bisherigen YAML-Datei, z. B. Pins, Dichte oder `display_rotation`, in `zigaria.yaml` übernehmen. Die Angaben unter `key` nicht ändern.
+1. Eigene Werte aus der bisherigen YAML-Datei, z. B. Pins, Dichte oder `display_rotation`, in `zigaria.yaml` übernehmen. Die bisherigen Angaben unter `key` gehören unverändert zu `scale_1_id` bis `scale_4_id`.
 2. Für die erste Installation über Thread den bisherigen Gerätenamen am Ende von `zigaria.yaml` angeben, nach der Installation den Abschnitt wieder entfernen:
 
    ```yaml
@@ -109,9 +109,34 @@ Nach Beacons lauscht sie etwa 55 % der Zeit. Der Rest bleibt für Thread, damit 
   scan_window: 24ms
 ```
 
-### Update von 0.3.0
+### Update auf eine neue Version
 
-Den Ordner `zigaria` ersetzen, in `zigaria.yaml` die Version anpassen und die Firmware installieren.
+Den Ordner `zigaria` ersetzen und die Firmware installieren. `zigaria.yaml` bleibt dabei, wie sie ist. Die Version steht in `zigaria/firmware.yaml`.
+
+**Einmalig beim Umstieg von einer Version vor 0.4.1:** `zigaria.yaml` ersetzen und eigene Werte übernehmen. Die Angaben der vier Plattformen stehen jetzt oben unter `substitutions:`:
+
+| Bisher bei `scale_1` | Jetzt |
+|---|---|
+| `key` | `scale_1_id`, **unverändert übernehmen**, sonst geht die Kalibrierung verloren |
+| `product`, `label` | `scale_1_product`, `scale_1_label` |
+| `dout_pin`, `sck_pin` | `scale_1_dout_pin`, `scale_1_sck_pin` |
+| `density`, `dose_ml` | `scale_1_density`, `scale_1_dose_ml` |
+
+### Firmware direkt von GitHub
+
+Statt den Ordner zu ersetzen, kann ESPHome bei jedem Installieren den aktuellen Stand laden. Dafür in `zigaria.yaml` die Zeile `firmware: !include zigaria/firmware.yaml` durch den auskommentierten Abschnitt darunter ersetzen:
+
+```yaml
+packages:
+  firmware:
+    url: https://github.com/grchb-82/scalos
+    ref: main
+    path: zigaria
+    files: [firmware.yaml]
+    refresh: 0s
+```
+
+Um bei einem Stand zu bleiben, bei `ref` den vollständigen Commit-Hash eintragen.
 
 ## Anpassung
 
@@ -122,6 +147,7 @@ Verdrahtung, Produkte und Stationsgrößen stehen in `zigaria.yaml`.
 
 | Pfad | Inhalt |
 |---|---|
+| `zigaria/firmware.yaml` | Version und Liste der Bausteine |
 | `zigaria/packages` | ESPHome-Bausteine: Board, Netzwerk, Wägeplattform, Display, LED, Anker, iPhones, Diagnose |
 | `zigaria/anchor` | Beacon-Liste, Erkennung und Verschlüsselung für iPhones |
 | `zigaria/components/dodena_scale` | Messlogik (`scale_logic`) und ESPHome-Anbindung (`dodena_scale`) |

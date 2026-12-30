@@ -4,8 +4,8 @@
 
 esphome:
   includes:
-    - zigaria/anchor/phone_keys.h
-    - zigaria/anchor/phone_cipher.h
+    - ../anchor/phone_keys.h
+    - ../anchor/phone_cipher.h
 
 text_sensor:
   # Version der Schlüssel in Gebrauch; die Integration sendet sie, solange sie abweicht.

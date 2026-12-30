@@ -1,0 +1,70 @@
+# DODENA ZIGARIA: Version und Bausteine. Das Geräteprofil lädt nur diese Datei, aus dem Ordner oder von GitHub.
+
+substitutions:
+  firmware_version: "0.4.1"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.12.0
+  project:
+    name: dodena.zigaria
+    version: ${firmware_version}
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [dodena_scale]
+
+packages:
+  board: !include packages/board.yaml
+  network: !include packages/network.yaml
+  calibration: !include packages/calibration.yaml
+  display: !include packages/display.yaml
+  status_led: !include packages/status_led.yaml
+  ble_anchor: !include packages/ble_anchor.yaml
+  phones: !include packages/phones.yaml
+  diagnostics: !include packages/diagnostics.yaml
+
+  # Verdrahtung und Produkte der vier Plattformen stehen im Geräteprofil.
+  scale_1: !include
+    file: packages/scale_channel.yaml
+    vars:
+      key: ${scale_1_id}
+      product: ${scale_1_product}
+      label: ${scale_1_label}
+      dout_pin: ${scale_1_dout_pin}
+      sck_pin: ${scale_1_sck_pin}
+      density: ${scale_1_density}
+      dose_ml: ${scale_1_dose_ml}
+  scale_2: !include
+    file: packages/scale_channel.yaml
+    vars:
+      key: ${scale_2_id}
+      product: ${scale_2_product}
+      label: ${scale_2_label}
+      dout_pin: ${scale_2_dout_pin}
+      sck_pin: ${scale_2_sck_pin}
+      density: ${scale_2_density}
+      dose_ml: ${scale_2_dose_ml}
+  scale_3: !include
+    file: packages/scale_channel.yaml
+    vars:
+      key: ${scale_3_id}
+      product: ${scale_3_product}
+      label: ${scale_3_label}
+      dout_pin: ${scale_3_dout_pin}
+      sck_pin: ${scale_3_sck_pin}
+      density: ${scale_3_density}
+      dose_ml: ${scale_3_dose_ml}
+  scale_4: !include
+    file: packages/scale_channel.yaml
+    vars:
+      key: ${scale_4_id}
+      product: ${scale_4_product}
+      label: ${scale_4_label}
+      dout_pin: ${scale_4_dout_pin}
+      sck_pin: ${scale_4_sck_pin}
+      density: ${scale_4_density}
+      dose_ml: ${scale_4_dose_ml}
